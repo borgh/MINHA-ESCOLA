@@ -1,177 +1,307 @@
-import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
-import { schools } from '../../data/mockData';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { School, Users, GraduationCap, UserCheck, Plus, Settings } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { useAuth } from '@/context/AuthContext';
+import { School, Plus, Settings } from 'lucide-react';
+import { toast } from 'sonner';
+
+// Importar os novos componentes
+import CreateSchoolModal from '@/components/super-admin/CreateSchoolModal';
+import EditSchoolModal from '@/components/super-admin/EditSchoolModal';
+import GlobalSettingsModal from '@/components/super-admin/GlobalSettingsModal';
+import SchoolCard from '@/components/super-admin/SchoolCard';
 
 const SchoolSelector = () => {
-  const { selectSchool, user } = useAuth();
-  const [selectedSchoolId, setSelectedSchoolId] = useState('');
+  const { user, selectSchool } = useAuth();
+  const [selectedSchool, setSelectedSchool] = useState(null);
+  const [schools, setSchools] = useState([]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [schoolToEdit, setSchoolToEdit] = useState(null);
 
-  const handleSelectSchool = () => {
-    const school = schools.find(s => s.id === selectedSchoolId);
-    if (school) {
-      selectSchool(school);
+  // Dados simulados das escolas - carregados do localStorage ou dados padrão
+  useEffect(() => {
+    const savedSchools = localStorage.getItem('schools');
+    if (savedSchools) {
+      setSchools(JSON.parse(savedSchools));
+    } else {
+      const defaultSchools = [
+        {
+          id: 'school1',
+          name: 'Escola Municipal ABC',
+          address: 'Rua das Flores, 123 - Centro',
+          phone: '(11) 1234-5678',
+          email: 'contato@escolaabc.edu.br',
+          logo: '/assets/school_logos/abc.png',
+          studentsCount: 450,
+          teachersCount: 25,
+          parentsCount: 380,
+          status: 'active',
+          createdAt: '15/01/2025',
+          settings: {
+            theme: 'blue',
+            timezone: 'America/Sao_Paulo'
+          }
+        },
+        {
+          id: 'school2',
+          name: 'Colégio São José',
+          address: 'Av. Principal, 456 - Jardim',
+          phone: '(11) 2345-6789',
+          email: 'contato@saojose.edu.br',
+          logo: '/assets/school_logos/sao_jose.png',
+          studentsCount: 320,
+          teachersCount: 18,
+          parentsCount: 280,
+          status: 'active',
+          createdAt: '01/02/2025',
+          settings: {
+            theme: 'green',
+            timezone: 'America/Sao_Paulo'
+          }
+        },
+        {
+          id: 'school3',
+          name: 'Instituto Educacional Futuro',
+          address: 'Rua da Educação, 789 - Vila Nova',
+          phone: '(11) 3456-7890',
+          email: 'contato@futuro.edu.br',
+          logo: '/assets/school_logos/futuro.png',
+          studentsCount: 180,
+          teachersCount: 12,
+          parentsCount: 150,
+          status: 'inactive',
+          createdAt: '10/03/2025',
+          settings: {
+            theme: 'purple',
+            timezone: 'America/Sao_Paulo'
+          }
+        }
+      ];
+      setSchools(defaultSchools);
+      localStorage.setItem('schools', JSON.stringify(defaultSchools));
+    }
+  }, []);
+
+  // Salvar escolas no localStorage sempre que houver mudanças
+  const saveSchools = (updatedSchools) => {
+    setSchools(updatedSchools);
+    localStorage.setItem('schools', JSON.stringify(updatedSchools));
+  };
+
+  const handleSchoolClick = (school) => {
+    if (school.status === 'active') {
+      setSelectedSchool(school);
     }
   };
 
-  const getStatusColor = (status) => {
-    return status === 'active' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+  const handleAccessSchool = () => {
+    if (selectedSchool) {
+      selectSchool(selectedSchool);
+    }
   };
 
-  const getStatusText = (status) => {
-    return status === 'active' ? 'Ativa' : 'Inativa';
+  // Função para criar nova escola
+  const handleSchoolCreated = (newSchool) => {
+    const updatedSchools = [...schools, newSchool];
+    saveSchools(updatedSchools);
+    
+    // Simular toast notification
+    console.log(`Escola "${newSchool.name}" criada com sucesso!`);
   };
+
+  // Função para editar escola
+  const handleEditSchool = (school) => {
+    setSchoolToEdit(school);
+    setShowEditModal(true);
+  };
+
+  const handleSchoolUpdated = (updatedSchool) => {
+    const updatedSchools = schools.map(school => 
+      school.id === updatedSchool.id ? updatedSchool : school
+    );
+    saveSchools(updatedSchools);
+    console.log(`Escola "${updatedSchool.name}" atualizada com sucesso!`);
+  };
+
+  // Função para excluir escola
+  const handleDeleteSchool = (schoolId) => {
+    const schoolToDelete = schools.find(s => s.id === schoolId);
+    const updatedSchools = schools.filter(school => school.id !== schoolId);
+    saveSchools(updatedSchools);
+    
+    if (selectedSchool?.id === schoolId) {
+      setSelectedSchool(null);
+    }
+    
+    console.log(`Escola "${schoolToDelete?.name}" excluída com sucesso!`);
+  };
+
+  // Função para alterar status da escola
+  const handleToggleStatus = (schoolId, newStatus) => {
+    const updatedSchools = schools.map(school => 
+      school.id === schoolId ? { ...school, status: newStatus } : school
+    );
+    saveSchools(updatedSchools);
+    
+    const school = schools.find(s => s.id === schoolId);
+    const statusText = newStatus === 'active' ? 'ativada' : 'desativada';
+    console.log(`Escola "${school?.name}" ${statusText} com sucesso!`);
+    
+    if (selectedSchool?.id === schoolId && newStatus === 'inactive') {
+      setSelectedSchool(null);
+    }
+  };
+
+  // Função para ver relatórios (placeholder)
+  const handleViewReports = (school) => {
+    console.log(`Relatórios da escola "${school.name}" em desenvolvimento`);
+  };
+
+  // Função para salvar configurações globais
+  const handleSettingsUpdated = (settings) => {
+    // Aqui você salvaria as configurações globais
+    console.log('Configurações globais atualizadas:', settings);
+  };
+
+  const totalStats = schools.reduce((acc, school) => ({
+    totalSchools: schools.length,
+    activeSchools: schools.filter(s => s.status === 'active').length,
+    totalStudents: acc.totalStudents + school.studentsCount,
+    totalTeachers: acc.totalTeachers + school.teachersCount
+  }), { totalStudents: 0, totalTeachers: 0 });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-6xl mx-auto">
+      <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="mx-auto w-20 h-20 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center mb-4">
-            <School className="w-10 h-10 text-white" />
+          <div className="flex justify-center mb-4">
+            <div className="w-16 h-16 bg-blue-600 rounded-full flex items-center justify-center">
+              <School className="w-8 h-8 text-white" />
+            </div>
           </div>
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Bem-vindo, {user?.profile?.name}
+            Bem-vindo, Administrador Sistema
           </h1>
           <p className="text-gray-600">
             Selecione uma escola para gerenciar ou crie uma nova
           </p>
         </div>
 
-        {/* Ações Rápidas */}
+        {/* Action Buttons */}
         <div className="flex justify-center gap-4 mb-8">
           <Button 
-            onClick={() => alert('Funcionalidade de criar escola em desenvolvimento')}
             className="flex items-center gap-2"
+            onClick={() => setShowCreateModal(true)}
           >
             <Plus className="w-4 h-4" />
             Nova Escola
           </Button>
           <Button 
-            variant="outline"
-            onClick={() => alert('Funcionalidade de configurações globais em desenvolvimento')}
+            variant="outline" 
             className="flex items-center gap-2"
+            onClick={() => setShowSettingsModal(true)}
           >
             <Settings className="w-4 h-4" />
             Configurações Globais
           </Button>
         </div>
 
-        {/* Lista de Escolas */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Schools Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           {schools.map((school) => (
-            <Card 
-              key={school.id} 
-              className={`cursor-pointer transition-all hover:shadow-lg ${
-                selectedSchoolId === school.id ? 'ring-2 ring-blue-500 shadow-lg' : ''
-              }`}
-              onClick={() => setSelectedSchoolId(school.id)}
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg mb-2">{school.name}</CardTitle>
-                    <CardDescription className="text-sm">
-                      {school.address}
-                    </CardDescription>
-                  </div>
-                  <Badge className={getStatusColor(school.status)}>
-                    {getStatusText(school.status)}
-                  </Badge>
-                </div>
-              </CardHeader>
-              
-              <CardContent>
-                <div className="space-y-3">
-                  {/* Estatísticas */}
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="p-2 bg-blue-50 rounded">
-                      <GraduationCap className="w-4 h-4 text-blue-600 mx-auto mb-1" />
-                      <div className="text-sm font-medium text-blue-900">{school.studentsCount}</div>
-                      <div className="text-xs text-blue-600">Alunos</div>
-                    </div>
-                    <div className="p-2 bg-green-50 rounded">
-                      <UserCheck className="w-4 h-4 text-green-600 mx-auto mb-1" />
-                      <div className="text-sm font-medium text-green-900">{school.teachersCount}</div>
-                      <div className="text-xs text-green-600">Professores</div>
-                    </div>
-                    <div className="p-2 bg-purple-50 rounded">
-                      <Users className="w-4 h-4 text-purple-600 mx-auto mb-1" />
-                      <div className="text-sm font-medium text-purple-900">{school.parentsCount}</div>
-                      <div className="text-xs text-purple-600">Pais</div>
-                    </div>
-                  </div>
-
-                  {/* Informações de Contato */}
-                  <div className="text-xs text-gray-600 space-y-1">
-                    <div>📞 {school.phone}</div>
-                    <div>✉️ {school.email}</div>
-                    <div>📅 Criada em {new Date(school.createdAt).toLocaleDateString('pt-BR')}</div>
-                  </div>
-
-                  {/* Botão de Ação */}
-                  {selectedSchoolId === school.id && (
-                    <Button 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectSchool();
-                      }}
-                      className="w-full mt-3"
-                      disabled={school.status !== 'active'}
-                    >
-                      {school.status === 'active' ? 'Acessar Escola' : 'Escola Inativa'}
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <SchoolCard
+              key={school.id}
+              school={school}
+              onEdit={handleEditSchool}
+              onDelete={handleDeleteSchool}
+              onSelect={handleSchoolClick}
+              onToggleStatus={handleToggleStatus}
+              onViewReports={handleViewReports}
+            />
           ))}
         </div>
 
-        {/* Estatísticas Gerais */}
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Resumo do Sistema</CardTitle>
-            <CardDescription>Estatísticas gerais de todas as escolas</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Access Button */}
+        {selectedSchool && (
+          <div className="text-center mb-8">
+            <Button 
+              onClick={handleAccessSchool}
+              size="lg"
+              className="px-8 py-3"
+            >
+              Acessar Escola
+            </Button>
+          </div>
+        )}
+
+        {/* System Summary */}
+        <Card className="bg-white/80 backdrop-blur-sm">
+          <CardContent className="p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Resumo do Sistema
+            </h2>
+            <p className="text-gray-600 mb-4">
+              Estatísticas gerais de todas as escolas
+            </p>
+            
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
               <div className="text-center p-4 bg-blue-50 rounded-lg">
-                <div className="text-2xl font-bold text-blue-900">
-                  {schools.length}
+                <div className="text-3xl font-bold text-blue-600 mb-1">
+                  {totalStats.totalSchools}
                 </div>
-                <div className="text-sm text-blue-600">Escolas Cadastradas</div>
+                <div className="text-sm text-gray-600">Escolas Cadastradas</div>
               </div>
+              
               <div className="text-center p-4 bg-green-50 rounded-lg">
-                <div className="text-2xl font-bold text-green-900">
-                  {schools.filter(s => s.status === 'active').length}
+                <div className="text-3xl font-bold text-green-600 mb-1">
+                  {totalStats.activeSchools}
                 </div>
-                <div className="text-sm text-green-600">Escolas Ativas</div>
+                <div className="text-sm text-gray-600">Escolas Ativas</div>
               </div>
+              
               <div className="text-center p-4 bg-purple-50 rounded-lg">
-                <div className="text-2xl font-bold text-purple-900">
-                  {schools.reduce((total, school) => total + school.studentsCount, 0)}
+                <div className="text-3xl font-bold text-purple-600 mb-1">
+                  {totalStats.totalStudents}
                 </div>
-                <div className="text-sm text-purple-600">Total de Alunos</div>
+                <div className="text-sm text-gray-600">Total de Alunos</div>
               </div>
+              
               <div className="text-center p-4 bg-orange-50 rounded-lg">
-                <div className="text-2xl font-bold text-orange-900">
-                  {schools.reduce((total, school) => total + school.teachersCount, 0)}
+                <div className="text-3xl font-bold text-orange-600 mb-1">
+                  {totalStats.totalTeachers}
                 </div>
-                <div className="text-sm text-orange-600">Total de Professores</div>
+                <div className="text-sm text-gray-600">Total de Professores</div>
               </div>
             </div>
           </CardContent>
         </Card>
-
-        {/* Rodapé */}
-        <div className="text-center mt-8 text-sm text-gray-500">
-          <p>© 2025 Minha Escola - Sistema de Gestão Escolar</p>
-        </div>
       </div>
+
+      {/* Modals */}
+      <CreateSchoolModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSchoolCreated={handleSchoolCreated}
+      />
+
+      <EditSchoolModal
+        isOpen={showEditModal}
+        onClose={() => {
+          setShowEditModal(false);
+          setSchoolToEdit(null);
+        }}
+        school={schoolToEdit}
+        onSchoolUpdated={handleSchoolUpdated}
+      />
+
+      <GlobalSettingsModal
+        isOpen={showSettingsModal}
+        onClose={() => setShowSettingsModal(false)}
+        onSettingsUpdated={handleSettingsUpdated}
+      />
     </div>
   );
 };
