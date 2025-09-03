@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authenticateUser, getSchoolById } from '../data/mockData';
+import { authenticateUser, getSchoolById, schools } from '../data/mockData';
 
 const AuthContext = createContext();
 
@@ -106,6 +106,75 @@ export const AuthProvider = ({ children }) => {
     return user && user.role === role;
   };
 
+  // Funções para gerenciamento de escolas (Super Admin)
+  const createSchool = (schoolData) => {
+    if (!user || user.role !== 'super_admin') {
+      throw new Error('Apenas Super Administradores podem criar escolas');
+    }
+
+    const newSchool = {
+      id: `school_${Date.now()}`,
+      ...schoolData,
+      studentsCount: 0,
+      teachersCount: 1, // Conta o administrador
+      parentsCount: 0,
+      status: 'active',
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+
+    // Atualizar localStorage com a nova escola
+    const currentSchools = JSON.parse(localStorage.getItem('minhaEscola_schools') || JSON.stringify(schools));
+    currentSchools.push(newSchool);
+    localStorage.setItem('minhaEscola_schools', JSON.stringify(currentSchools));
+
+    return newSchool;
+  };
+
+  const updateSchool = (schoolId, schoolData) => {
+    if (!user || user.role !== 'super_admin') {
+      throw new Error('Apenas Super Administradores podem editar escolas');
+    }
+
+    const currentSchools = JSON.parse(localStorage.getItem('minhaEscola_schools') || JSON.stringify(schools));
+    const schoolIndex = currentSchools.findIndex(s => s.id === schoolId);
+    
+    if (schoolIndex === -1) {
+      throw new Error('Escola não encontrada');
+    }
+
+    currentSchools[schoolIndex] = { ...currentSchools[schoolIndex], ...schoolData };
+    localStorage.setItem('minhaEscola_schools', JSON.stringify(currentSchools));
+
+    // Se a escola atual foi atualizada, atualizar também
+    if (currentSchool && currentSchool.id === schoolId) {
+      setCurrentSchool(currentSchools[schoolIndex]);
+      localStorage.setItem('minhaEscola_currentSchool', JSON.stringify(currentSchools[schoolIndex]));
+    }
+
+    return currentSchools[schoolIndex];
+  };
+
+  const deleteSchool = (schoolId) => {
+    if (!user || user.role !== 'super_admin') {
+      throw new Error('Apenas Super Administradores podem excluir escolas');
+    }
+
+    const currentSchools = JSON.parse(localStorage.getItem('minhaEscola_schools') || JSON.stringify(schools));
+    const filteredSchools = currentSchools.filter(s => s.id !== schoolId);
+    localStorage.setItem('minhaEscola_schools', JSON.stringify(filteredSchools));
+
+    // Se a escola atual foi excluída, limpar seleção
+    if (currentSchool && currentSchool.id === schoolId) {
+      clearSchoolSelection();
+    }
+
+    return true;
+  };
+
+  const getAllSchools = () => {
+    return JSON.parse(localStorage.getItem('minhaEscola_schools') || JSON.stringify(schools));
+  };
+
   const value = {
     user,
     currentSchool,
@@ -117,6 +186,11 @@ export const AuthProvider = ({ children }) => {
     canAccessSchool,
     hasPermission,
     isRole,
+    // Funções de gerenciamento de escolas
+    createSchool,
+    updateSchool,
+    deleteSchool,
+    getAllSchools,
     // Estados derivados para facilitar o uso
     isAuthenticated: !!user,
     isSuperAdmin: user?.role === 'super_admin',
