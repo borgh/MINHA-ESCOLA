@@ -5,12 +5,23 @@ import { Badge } from '../../components/ui/badge';
 import { 
   Users, GraduationCap, MessageSquare, Calendar,
   UtensilsCrossed, BarChart3, Settings, Plus,
-  Clock, FileText, CalendarDays
+  Clock, FileText, CalendarDays, ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
+// Importar componentes das páginas
+import Teachers from './Teachers';
+import Students from './Students';
+import Parents from './Parents';
+import Communications from './Communications';
+import CalendarPage from './Calendar';
+import MenuPage from './Menu';
+import Reports from './Reports';
+import SettingsPage from './Settings';
+
 const SchoolAdminDashboard = () => {
   const { user, currentSchool } = useAuth();
+  const [currentPage, setCurrentPage] = useState('dashboard');
   const [activities] = useState([
     {
       id: 1,
@@ -56,16 +67,43 @@ const SchoolAdminDashboard = () => {
   };
 
   const handleNavigate = (section) => {
-    // Implementar navegação para cada seção
-    console.log(`Navegando para: ${section}`);
+    setCurrentPage(section);
   };
 
-  return (
+  const handleBackToDashboard = () => {
+    setCurrentPage('dashboard');
+  };
+
+  // Renderizar página baseada no estado atual
+  const renderCurrentPage = () => {
+    switch (currentPage) {
+      case 'teachers':
+        return <Teachers onBack={handleBackToDashboard} />;
+      case 'students':
+        return <Students onBack={handleBackToDashboard} />;
+      case 'parents':
+        return <Parents onBack={handleBackToDashboard} />;
+      case 'communications':
+        return <Communications onBack={handleBackToDashboard} />;
+      case 'calendar':
+        return <CalendarPage onBack={handleBackToDashboard} />;
+      case 'menu':
+        return <MenuPage onBack={handleBackToDashboard} />;
+      case 'reports':
+        return <Reports onBack={handleBackToDashboard} />;
+      case 'settings':
+        return <SettingsPage onBack={handleBackToDashboard} />;
+      default:
+        return renderDashboard();
+    }
+  };
+
+  const renderDashboard = () => (
     <div className="space-y-6 p-6">
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-gray-900">
-          {getGreeting()}, {user?.name?.split(' ')[0] || 'Admin'}!
+          {getGreeting()}, {user?.name?.split(' ')[0] || 'Maria'}!
         </h1>
         <p className="text-gray-600">
           Administre a {currentSchool?.name || 'Escola Municipal ABC'}
@@ -116,7 +154,7 @@ const SchoolAdminDashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleNavigate('events')}>
+        <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleNavigate('calendar')}>
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
@@ -133,7 +171,7 @@ const SchoolAdminDashboard = () => {
 
       {/* Cards de Funcionalidades */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleNavigate('users')}>
+        <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={() => handleNavigate('teachers')}>
           <CardContent className="p-6">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
@@ -251,6 +289,8 @@ const SchoolAdminDashboard = () => {
       </Card>
     </div>
   );
+
+  return renderCurrentPage();
 };
 
 export default SchoolAdminDashboard;
