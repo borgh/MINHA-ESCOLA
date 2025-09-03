@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertCircle, School } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
-const CreateSchoolModal = ({ isOpen, onClose, onSchoolCreated }) => {
+const CreateSchoolModal = ({ isOpen, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     name: '',
     address: '',
@@ -84,22 +84,12 @@ const CreateSchoolModal = ({ isOpen, onClose, onSchoolCreated }) => {
     }
 
     try {
-      // Simular criação da escola
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      const newSchool = {
-        id: `school_${Date.now()}`,
+      // Preparar dados da escola
+      const schoolData = {
         name: formData.name,
         address: formData.address,
         phone: formData.phone,
         email: formData.email,
-        logo: '/assets/school_logos/default.png',
-        studentsCount: 0,
-        teachersCount: 1, // Administrador conta como professor
-        parentsCount: 0,
-        status: 'active',
-        createdAt: new Date().toISOString().split('T')[0],
-        adminId: `admin_${Date.now()}`,
         settings: {
           theme: formData.theme,
           timezone: formData.timezone
@@ -111,7 +101,7 @@ const CreateSchoolModal = ({ isOpen, onClose, onSchoolCreated }) => {
         }
       };
 
-      onSchoolCreated(newSchool);
+      onSubmit(schoolData);
       handleClose();
     } catch (err) {
       setError('Erro ao criar escola. Tente novamente.');
