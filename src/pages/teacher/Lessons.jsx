@@ -1,0 +1,24 @@
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
+
+const PlanosdeAula = () => {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">Planos de Aula</h1>
+        <p className="text-gray-600">Gerencie seus planos de aula</p>
+      </div>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Planos de Aula</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-gray-600">Funcionalidade em desenvolvimento...</p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default PlanosdeAula;
