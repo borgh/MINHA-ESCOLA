@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Badge } from '../ui/badge';
-import { MoreVertical, Users, GraduationCap, UserCheck, Phone, Mail, Calendar, Settings, Plus, Edit, Trash2, Power, PowerOff } from 'lucide-react';
+import { MoreVertical, Users, GraduationCap, UserCheck, Phone, Mail, Calendar, Settings, Plus, Edit, Trash2, Power, PowerOff, LogOut } from 'lucide-react';
 import CreateSchoolModal from '../super-admin/CreateSchoolModal';
 import EditSchoolModal from '../super-admin/EditSchoolModal';
 import GlobalSettingsModal from '../super-admin/GlobalSettingsModal';
@@ -19,6 +19,7 @@ const SchoolSelector = () => {
     createSchool, 
     updateSchool, 
     deleteSchool,
+    logout,
     isSuperAdmin 
   } = useAuth();
   
@@ -192,6 +193,14 @@ const SchoolSelector = () => {
           >
             <Settings className="w-4 h-4 mr-2" />
             Configurações Globais
+          </Button>
+          <Button 
+            onClick={logout}
+            variant="outline"
+            className="border-red-300 text-red-700 hover:bg-red-50"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Sair
           </Button>
         </div>
 
